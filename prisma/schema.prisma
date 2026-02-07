@@ -1,0 +1,68 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// Prompt 模型 - 存储用户的 Prompt 模板
+model Prompt {
+  id          String          @id @default(uuid())
+  title       String          // Prompt 标题
+  content     String          // 当前最新内容
+  isFavorite  Boolean         @default(false) // 是否收藏
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  
+  // 关联关系
+  tags        PromptTag[]     // 多对多关系
+  versions    PromptVersion[] // 一对多关系：版本历史
+}
+
+// Tag 模型 - 标签系统
+model Tag {
+  id        String      @id @default(uuid())
+  name      String      @unique // 标签名称
+  color     String?     // 标签颜色 (可选)
+  createdAt DateTime    @default(now())
+  
+  // 关联关系
+  prompts   PromptTag[]
+}
+
+// PromptTag 中间表 - 实现 Prompt 和 Tag 的多对多关系
+model PromptTag {
+  promptId  String
+  tagId     String
+  prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  
+  @@id([promptId, tagId])
+}
+
+// PromptVersion 模型 - Prompt 版本历史
+model PromptVersion {
+  id        String   @id @default(uuid())
+  promptId  String
+  content   String   // 历史快照内容
+  createdAt DateTime @default(now())
+  
+  // 关联关系
+  prompt    Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+}
+
+// Settings 模型 - 系统设置 (AI 配置等)
+model Settings {
+  id             String   @id @default("default")
+  apiBaseUrl     String   @default("https://api.openai.com/v1")
+  apiKey         String?  // API Key (加密存储)
+  modelName      String   @default("gpt-4o")
+  optimizePrompt String?  // AI 优化的 System Prompt
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

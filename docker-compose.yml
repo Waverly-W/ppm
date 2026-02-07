@@ -1,0 +1,19 @@
+services:
+  ppm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ppm
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/ppm.db
+    volumes:
+      # 持久化 SQLite 数据库
+      - ppm-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  ppm-data:
+    driver: local
